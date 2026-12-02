@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Create, extract, save, and export balanced tonal palettes with verified contrast.">
+    <meta name="description" content="Create, extract, verify, simulate, and export balanced tonal color systems with WCAG and APCA contrast.">
     <title>Balanced Color Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,21 +16,28 @@
       <header class="hero">
         <p class="overline">Live color studio</p>
         <h1 id="page-title">Two colors. Endless palettes, naturally balanced.</h1>
-        <p>Mix seeds live, sample an image, save multiple directions, and hand the exact system to your AI.</p>
+        <p>Mix seeds live, extract dominant image tones, test dark mode and color vision, and export production tokens or AI specs.</p>
       </header>
 
       <section class="composer" aria-label="Palette controls">
         <form id="palette-form" novalidate>
           <div class="seed-fields">
             <div class="seed-field">
-              <label for="darkest">Darkest</label>
+              <div class="seed-label-row">
+                <label for="darkest">Darkest</label>
+                <button id="lock-darkest" class="lock-toggle" type="button" aria-pressed="false" title="Lock darkest seed during remix">
+                  <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                    <path d="M10 2a4 4 0 0 1 4 4v2h1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h1V6a4 4 0 0 1 4-4Zm2 6V6a2 2 0 1 0-4 0v2h4Z"/>
+                  </svg>
+                  <span>Unlocked</span>
+                </button>
+              </div>
               <div class="seed-control">
                 <input
                   id="darkest"
                   name="darkest"
                   type="text"
                   value="#42614B"
-                  maxlength="7"
                   autocomplete="off"
                   autocapitalize="characters"
                   spellcheck="false"
@@ -48,14 +55,21 @@
             </div>
 
             <div class="seed-field">
-              <label for="brightest">Brightest</label>
+              <div class="seed-label-row">
+                <label for="brightest">Brightest</label>
+                <button id="lock-brightest" class="lock-toggle" type="button" aria-pressed="false" title="Lock brightest seed during remix">
+                  <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                    <path d="M10 2a4 4 0 0 1 4 4v2h1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h1V6a4 4 0 0 1 4-4Zm2 6V6a2 2 0 1 0-4 0v2h4Z"/>
+                  </svg>
+                  <span>Unlocked</span>
+                </button>
+              </div>
               <div class="seed-control">
                 <input
                   id="brightest"
                   name="brightest"
                   type="text"
                   value="#F5F5F0"
-                  maxlength="7"
                   autocomplete="off"
                   autocapitalize="characters"
                   spellcheck="false"
@@ -80,14 +94,17 @@
                 <path d="M10 2a1 1 0 0 1 1 1v10.6l3.3-3.3 1.4 1.4-5.7 5.7-5.7-5.7 1.4-1.4L9 13.6V3a1 1 0 0 1 1-1ZM3 16h14v2H3v-2Z"/>
               </svg>
             </button>
-            <button id="copy-prompt-button" class="action secondary-action" type="button">Copy AI prompt</button>
-            <button id="download-css-button" class="action secondary-action" type="button">Download CSS</button>
+            <button id="export-open-button" class="action secondary-action" type="button">Export &amp; AI spec</button>
             <button id="remix-button" class="action secondary-action" type="button">Remix seeds</button>
+            <button id="swap-button" class="action secondary-action" type="button">Swap seeds</button>
+            <button id="copy-link-button" class="action secondary-action" type="button">Copy share link</button>
+            <button id="undo-button" class="action secondary-action compact-action" type="button" disabled title="Undo (Ctrl+Z)">Undo</button>
+            <button id="redo-button" class="action secondary-action compact-action" type="button" disabled title="Redo (Ctrl+Shift+Z)">Redo</button>
           </div>
 
           <details class="advanced-controls">
             <summary>
-              <span>Advanced controls</span>
+              <span>Advanced controls &amp; curve sculpting</span>
               <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
                 <path d="m4.2 7 5.8 5.8L15.8 7l1.4 1.4-7.2 7.2-7.2-7.2L4.2 7Z"/>
               </svg>
@@ -127,6 +144,7 @@
                   <option value="hex" selected>HEX</option>
                   <option value="rgb">RGB</option>
                   <option value="hsl">HSL</option>
+                  <option value="oklch">OKLCH</option>
                 </select>
               </div>
 
@@ -136,6 +154,38 @@
                   <option value="aa" selected>WCAG AA · 4.5:1</option>
                   <option value="aaa">WCAG AAA · 7:1</option>
                 </select>
+              </div>
+
+              <div class="option-field">
+                <label for="harmony-mode">Accent harmony</label>
+                <select id="harmony-mode">
+                  <option value="complementary" selected>Complementary</option>
+                  <option value="split">Split-complementary</option>
+                  <option value="analogous">Analogous</option>
+                  <option value="triadic">Triadic</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="curve-sculptor">
+              <div class="range-field">
+                <div class="range-header">
+                  <label for="hue-shift">Shadow-to-highlight hue shift</label>
+                  <output id="hue-shift-value" for="hue-shift">0°</output>
+                </div>
+                <input id="hue-shift" type="range" min="-45" max="45" step="1" value="0">
+              </div>
+
+              <div class="range-field">
+                <div class="range-header">
+                  <label for="chroma-boost">Midtone chroma energy</label>
+                  <output id="chroma-boost-value" for="chroma-boost">100%</output>
+                </div>
+                <input id="chroma-boost" type="range" min="50" max="150" step="5" value="100">
+              </div>
+
+              <div class="curve-graph" aria-hidden="true">
+                <svg id="curve-preview" viewBox="0 0 160 56" focusable="false"></svg>
               </div>
             </div>
           </details>
@@ -148,27 +198,136 @@
           <svg id="status-error" class="status-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" hidden>
             <path d="M10 1 19 19H1L10 1Zm-1 6v6h2V7H9Zm0 8v2h2v-2H9Z"/>
           </svg>
-          <p id="status-message" role="status" aria-live="polite" aria-atomic="true">Your palette updates as you create.</p>
+          <div class="status-body">
+            <p id="status-message" role="status" aria-live="polite" aria-atomic="true">Your palette updates as you create.</p>
+            <button id="autofix-button" class="action secondary-action compact-action" type="button" hidden>Auto-fix contrast</button>
+          </div>
         </div>
       </section>
 
       <section id="preview-section" class="preview-section" aria-labelledby="preview-title">
         <header class="section-heading">
           <div>
-            <p class="section-label">Live preview</p>
+            <p class="section-label">Live preview &amp; verification</p>
             <h2 id="preview-title">Your next palette starts here.</h2>
           </div>
           <p id="preview-meta" class="section-meta"></p>
         </header>
 
-        <p class="fixed-theme-note">Fixed website theme. Only palette cards and color values respond to your seeds.</p>
+        <p class="fixed-theme-note">Fixed website theme. Palette swatches, semantic accents, and the live UI sandbox respond to your system.</p>
         <p id="preview-empty" class="empty-state">Enter two valid seed colors to begin.</p>
 
         <div id="preview-content" hidden>
+          <div class="preview-toolbar">
+            <div class="target-switch" role="group" aria-label="Surface polarity">
+              <button id="sandbox-mode-light" class="action target-button compact-action" type="button" data-sandbox-mode="light" aria-pressed="true">Light system</button>
+              <button id="sandbox-mode-dark" class="action target-button compact-action" type="button" data-sandbox-mode="dark" aria-pressed="false">Auto dark twin</button>
+              <button id="apply-dark-twin-button" class="action secondary-action compact-action" type="button" hidden>Adopt dark twin as seeds</button>
+            </div>
+
+            <div class="cvd-control">
+              <label for="cvd-select">Vision simulation</label>
+              <select id="cvd-select">
+                <option value="normal" selected>Normal trichromatic</option>
+                <option value="protanopia">Protanopia (red-blind)</option>
+                <option value="deuteranopia">Deuteranopia (green-blind)</option>
+                <option value="tritanopia">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia">Achromatopsia (monochrome)</option>
+              </select>
+            </div>
+          </div>
+
+          <p id="cvd-warning" class="cvd-warning" role="status" aria-live="polite" hidden></p>
+
           <div id="palette-grid" class="palette-grid" role="list"></div>
           <div class="preview-footer">
-            <p class="interaction-hint">Select any swatch to copy its value.</p>
+            <p class="interaction-hint">Select any swatch to copy its active format value.</p>
           </div>
+
+          <section class="semantic-section" aria-labelledby="semantic-title">
+            <div class="subsection-heading">
+              <h3 id="semantic-title">Harmonized semantic &amp; status tokens</h3>
+              <p class="section-meta">Contrast-verified against active sandbox surface</p>
+            </div>
+            <div id="semantic-grid" class="semantic-grid" role="list"></div>
+          </section>
+
+          <section class="sandbox-section" aria-labelledby="sandbox-title">
+            <div class="subsection-heading">
+              <h3 id="sandbox-title">Live UI component sandbox</h3>
+              <p id="sandbox-meta" class="section-meta"></p>
+            </div>
+            <div id="ui-sandbox" class="ui-sandbox">
+              <div class="sb-topbar">
+                <div class="sb-brand">
+                  <span class="sb-dot" aria-hidden="true"></span>
+                  <strong>Atelier Workspace</strong>
+                </div>
+                <div class="sb-nav" role="group" aria-label="Sandbox sample tabs">
+                  <button class="sb-tab" type="button" data-sb-tab="overview" aria-pressed="true">Overview</button>
+                  <button class="sb-tab" type="button" data-sb-tab="tokens" aria-pressed="false">Tokens</button>
+                  <button class="sb-tab" type="button" data-sb-tab="audit" aria-pressed="false">Audit</button>
+                </div>
+              </div>
+
+              <div class="sb-metrics">
+                <article class="sb-card">
+                  <span class="sb-kicker">Primary readability</span>
+                  <strong id="sb-metric-contrast" class="sb-stat">11.4:1</strong>
+                  <span class="sb-badge sb-badge-success">Verified body text</span>
+                </article>
+                <article class="sb-card">
+                  <span class="sb-kicker">Surface elevation</span>
+                  <strong id="sb-metric-surfaces" class="sb-stat">3 layers</strong>
+                  <span class="sb-badge sb-badge-warning">Tonal hierarchy</span>
+                </article>
+                <article class="sb-card">
+                  <span class="sb-kicker">Accent contrast</span>
+                  <strong id="sb-metric-accent" class="sb-stat">5.2:1</strong>
+                  <span class="sb-badge sb-badge-danger">Alert state check</span>
+                </article>
+              </div>
+
+              <div class="sb-controls-row">
+                <label class="sb-input-wrap">
+                  <span class="sb-kicker">Sample input surface</span>
+                  <input class="sb-input" type="text" value="Token verification preview" aria-label="Sample sandbox input">
+                </label>
+                <div class="sb-button-group">
+                  <button class="sb-btn sb-btn-primary" type="button">Primary ink action</button>
+                  <button class="sb-btn sb-btn-accent" type="button">Accent action</button>
+                  <button class="sb-btn sb-btn-subtle" type="button">Secondary surface</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <details class="matrix-panel">
+            <summary>
+              <span>Full N×N contrast matrix (WCAG 2.1 + APCA Lc)</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                <path d="m4.2 7 5.8 5.8L15.8 7l1.4 1.4-7.2 7.2-7.2-7.2L4.2 7Z"/>
+              </svg>
+            </summary>
+            <div class="matrix-body">
+              <div class="matrix-controls">
+                <p class="interaction-hint">Rows are text/foreground tones; columns are background surfaces. Select any passing cell to copy its CSS pair.</p>
+                <div class="option-field compact-select">
+                  <label for="matrix-filter">Minimum readability filter</label>
+                  <select id="matrix-filter">
+                    <option value="all" selected>All pairings</option>
+                    <option value="ui">Large text / UI (≥ 3.0:1 · Lc 45)</option>
+                    <option value="body">Body text AA (≥ 4.5:1 · Lc 60)</option>
+                    <option value="aaa">Enhanced AAA (≥ 7.0:1 · Lc 75)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="matrix-scroll">
+                <table id="contrast-matrix" class="contrast-matrix"></table>
+              </div>
+            </div>
+          </details>
+
           <section class="palette-proof" aria-labelledby="palette-proof-title">
             <h3 id="palette-proof-title">Color-palette proof</h3>
             <p id="contrast-result"></p>
@@ -190,13 +349,13 @@
         </div>
       </section>
 
-      <section class="image-studio" aria-labelledby="image-title">
+      <section id="image-dropzone" class="image-studio" aria-labelledby="image-title">
         <header class="section-heading">
           <div>
             <p class="section-label">Image source</p>
             <h2 id="image-title">Find your seeds in an image.</h2>
           </div>
-          <p class="section-meta">Processed locally in your browser</p>
+          <p class="section-meta">Local OKLab clustering · Drop, paste, or upload</p>
         </header>
 
         <div class="image-actions">
@@ -206,30 +365,42 @@
               <path d="M2 2h16v16H2V2Zm2 2v9.2l3.5-3.5 3 3 2-2 3.5 3.5V4H4Zm2 2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"/>
             </svg>
           </button>
-          <button id="extract-button" class="action secondary-action" type="button" disabled>Extract endpoints</button>
+          <button id="extract-button" class="action secondary-action" type="button" disabled>Auto-extract endpoints</button>
           <button id="remove-image-button" class="action secondary-action" type="button" hidden>Remove image</button>
           <input id="image-input" type="file" accept="image/*" hidden>
         </div>
 
-        <p id="image-status" class="image-status" role="status" aria-live="polite">Choose a JPEG, PNG, WebP, GIF, or another browser-supported image.</p>
+        <p id="image-status" class="image-status" role="status" aria-live="polite">Choose, drop, or paste (Ctrl+V) a JPEG, PNG, WebP, or GIF image.</p>
 
         <div id="image-workspace" class="image-workspace" hidden>
+          <div class="dominant-bar">
+            <span class="section-label">Dominant OKLab clusters</span>
+            <div id="dominant-colors" class="dominant-colors" role="list"></div>
+          </div>
+
           <div class="sampling-header">
             <div class="target-switch" role="group" aria-label="Seed to replace from image">
               <button class="action target-button" type="button" data-target="darkest" aria-pressed="true">Pick darkest</button>
               <button class="action target-button" type="button" data-target="brightest" aria-pressed="false">Pick brightest</button>
             </div>
-            <p id="sample-readout" class="sample-readout">Select any pixel to use its color.</p>
+            <p id="sample-readout" class="sample-readout">Hover to inspect pixels or select any point to apply.</p>
           </div>
 
-          <p id="image-instruction" class="interaction-hint">Select a pixel directly, or focus the image and use arrow keys to move and Enter to pick. Shift moves faster.</p>
+          <p id="image-instruction" class="interaction-hint">Select a pixel directly, or focus the image and use arrow keys to move the crosshair and Enter to pick. Shift moves faster.</p>
           <div class="image-stage">
-            <canvas
-              id="image-canvas"
-              tabindex="0"
-              aria-label="Uploaded image color sampler"
-              aria-describedby="image-instruction"
-            ></canvas>
+            <div class="canvas-wrap">
+              <canvas
+                id="image-canvas"
+                tabindex="0"
+                aria-label="Uploaded image color sampler"
+                aria-describedby="image-instruction"
+              ></canvas>
+              <div id="image-cursor" class="image-cursor" aria-hidden="true" hidden></div>
+            </div>
+            <div id="image-loupe" class="image-loupe" aria-hidden="true" hidden>
+              <canvas id="loupe-canvas" width="90" height="90"></canvas>
+              <span id="loupe-readout" class="loupe-readout">#000000</span>
+            </div>
           </div>
         </div>
       </section>
@@ -242,13 +413,68 @@
           </div>
           <div class="collection-heading-actions">
             <p id="saved-count" class="section-meta">0 saved</p>
+            <button id="compare-toggle-button" class="action secondary-action compact-action" type="button" disabled>Compare 2</button>
+            <button id="export-collection-button" class="action secondary-action compact-action" type="button" hidden>Export JSON</button>
+            <button id="import-collection-button" class="action secondary-action compact-action" type="button">Import JSON</button>
+            <input id="import-collection-input" type="file" accept="application/json,.json" hidden>
             <button id="clear-saved-button" class="action secondary-action compact-action" type="button" hidden>Clear collection</button>
           </div>
         </header>
+
+        <div id="compare-panel" class="compare-panel" hidden>
+          <div class="subsection-heading">
+            <h3>Side-by-side comparison</h3>
+            <p class="section-meta">Select up to 2 saved directions to compare ramps and contrast</p>
+          </div>
+          <div id="compare-grid" class="compare-grid"></div>
+        </div>
 
         <p id="saved-empty" class="empty-state">No saved palettes yet. Adjust the live direction, then select Save palette. Your collection stays in this browser.</p>
         <div id="saved-list" class="saved-list"></div>
       </section>
     </main>
+
+    <dialog id="export-dialog" class="export-dialog" aria-labelledby="export-dialog-title">
+      <div class="export-dialog-shell">
+        <div class="export-dialog-header">
+          <div>
+            <p class="section-label">Production handoff</p>
+            <h2 id="export-dialog-title">Export tokens &amp; AI spec</h2>
+          </div>
+          <button id="export-close-button" class="action secondary-action compact-action" type="button">Close</button>
+        </div>
+
+        <div class="export-controls">
+          <div class="option-field">
+            <label for="export-format">Output format</label>
+            <select id="export-format">
+              <option value="css-hex" selected>CSS Variables (HEX + Semantic Roles)</option>
+              <option value="css-oklch">CSS Variables (Native OKLCH)</option>
+              <option value="tailwind-v4">Tailwind CSS v4 (@theme)</option>
+              <option value="tailwind-v3">Tailwind CSS v3 (Config)</option>
+              <option value="w3c-json">W3C Design Tokens (DTCG JSON)</option>
+              <option value="figma-json">Figma Variables JSON</option>
+              <option value="prompt-vanilla">AI Prompt · Vanilla HTML/CSS</option>
+              <option value="prompt-tailwind">AI Prompt · Tailwind CSS</option>
+              <option value="prompt-react">AI Prompt · React / Next.js</option>
+            </select>
+          </div>
+        </div>
+
+        <textarea id="export-output" class="export-output" readonly rows="14" aria-label="Generated export code"></textarea>
+
+        <div class="form-actions">
+          <button id="export-copy-button" class="action primary-action" type="button">Copy output</button>
+          <button id="export-download-button" class="action secondary-action" type="button">Download file</button>
+          <button id="export-svg-button" class="action secondary-action" type="button">Download SVG sheet</button>
+          <button id="export-png-button" class="action secondary-action" type="button">Download PNG sheet</button>
+        </div>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden>
+      <span id="toast-message"></span>
+      <button id="toast-action" class="toast-action" type="button" hidden>Undo</button>
+    </div>
   </body>
 </html>
