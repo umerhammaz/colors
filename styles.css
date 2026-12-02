@@ -1,7 +1,7 @@
 :root {
   --page: #f5f5f0;
   --text: #42614b;
-  --field: #f5f5f0;
+  --field: #e6e9e1;
   color: var(--text);
   background: var(--page);
   font-family: "Geist", sans-serif;
@@ -424,12 +424,58 @@ h3 {
   overflow-wrap: anywhere;
 }
 
+.fixed-theme-note {
+  max-width: 64ch;
+  margin: -0.75rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
 .preview-footer {
   display: flex;
   margin-top: 1.5rem;
   align-items: start;
   justify-content: space-between;
   gap: 1rem 2rem;
+}
+
+.palette-proof {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.palette-proof > p {
+  max-width: 80ch;
+  margin-bottom: 0;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.proof-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem 2rem;
+  margin: 0;
+}
+
+.proof-list > div {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.proof-list dt {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.proof-list dd {
+  margin: 0;
+  font-family: "Geist Mono", monospace;
+  font-size: 0.75rem;
+  line-height: 1.6;
 }
 
 .preview-footer p,

@@ -8,6 +8,12 @@ const DEFAULT_SETTINGS = {
   contrastTarget: "aa",
 };
 
+const SITE_THEME = {
+  page: "#F5F5F0",
+  text: "#42614B",
+  field: "#E6E9E1",
+};
+
 const TONE_COUNTS = [5, 7, 9, 11];
 const CONTRAST_TARGETS = { aa: 4.5, aaa: 7 };
 const DISTRIBUTIONS = ["balanced", "airy", "grounded"];
@@ -53,6 +59,8 @@ const previewEmpty = document.querySelector("#preview-empty");
 const previewContent = document.querySelector("#preview-content");
 const paletteGrid = document.querySelector("#palette-grid");
 const contrastResult = document.querySelector("#contrast-result");
+const sitePageProof = document.querySelector("#site-page-proof");
+const siteControlProof = document.querySelector("#site-control-proof");
 const savedList = document.querySelector("#saved-list");
 const savedEmpty = document.querySelector("#saved-empty");
 const savedCount = document.querySelector("#saved-count");
@@ -343,13 +351,6 @@ function applySettings(settings) {
   clearErrors();
 }
 
-function applyInterface(model) {
-  const root = document.documentElement;
-  root.style.setProperty("--page", model.page);
-  root.style.setProperty("--text", model.text);
-  root.style.setProperty("--field", model.field);
-}
-
 function rgbToHsl(hex) {
   const { r, g, b } = hexToRgb(hex);
   const red = r / 255;
@@ -488,13 +489,15 @@ function updatePreview(showErrors = false) {
   }
 
   currentModel = model;
-  applyInterface(model);
   renderToneGrid(paletteGrid, model.tones, model.format);
   previewEmpty.hidden = true;
   previewContent.hidden = false;
-  previewTitle.textContent = `${OPTION_LABELS[model.character]}, ${OPTION_LABELS[model.distribution].toLowerCase()}, and seed-locked.`;
+  previewTitle.textContent = `${OPTION_LABELS[model.character]}, ${OPTION_LABELS[model.distribution].toLowerCase()}, ready to verify.`;
   previewMeta.textContent = `${model.steps} tones · ${model.contrastTarget.toUpperCase()} · ${model.format.toUpperCase()}`;
-  contrastResult.textContent = `${model.contrastTarget.toUpperCase()} verified — every rendered text and control pairing passes. Lowest text contrast: ${model.lowestContrast.toFixed(2)}:1.`;
+  const endpointContrast = contrastRatio(model.darkest, model.brightest);
+  contrastResult.textContent = `${model.darkest} on ${model.brightest}: ${endpointContrast.toFixed(2)}:1 · ${model.contrastTarget.toUpperCase()} normal-text threshold passed.`;
+  sitePageProof.textContent = `${SITE_THEME.text} on ${SITE_THEME.page} · ${contrastRatio(SITE_THEME.text, SITE_THEME.page).toFixed(2)}:1`;
+  siteControlProof.textContent = `${SITE_THEME.text} on ${SITE_THEME.field} · ${contrastRatio(SITE_THEME.text, SITE_THEME.field).toFixed(2)}:1`;
   saveButton.disabled = false;
   copyPromptButton.disabled = false;
   downloadCssButton.disabled = false;
@@ -947,9 +950,16 @@ function extractImageEndpoints() {
 fields.forEach(({ key, input, picker, error }) => {
   input.addEventListener("input", () => {
     const hex = normalizeHex(input.value);
-    input.removeAttribute("aria-invalid");
-    error.textContent = "";
-    if (hex) picker.value = hex.toLowerCase();
+
+    if (hex) {
+      input.removeAttribute("aria-invalid");
+      error.textContent = "";
+      picker.value = hex.toLowerCase();
+    } else {
+      input.setAttribute("aria-invalid", "true");
+      error.textContent = "Enter a six-digit hex color, such as #42614B.";
+    }
+
     schedulePreview();
   });
 

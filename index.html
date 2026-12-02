@@ -161,14 +161,32 @@
           <p id="preview-meta" class="section-meta"></p>
         </header>
 
+        <p class="fixed-theme-note">Fixed website theme. Only palette cards and color values respond to your seeds.</p>
         <p id="preview-empty" class="empty-state">Enter two valid seed colors to begin.</p>
 
         <div id="preview-content" hidden>
           <div id="palette-grid" class="palette-grid" role="list"></div>
           <div class="preview-footer">
-            <p id="contrast-result"></p>
             <p class="interaction-hint">Select any swatch to copy its value.</p>
           </div>
+          <section class="palette-proof" aria-labelledby="palette-proof-title">
+            <h3 id="palette-proof-title">Color-palette proof</h3>
+            <p id="contrast-result"></p>
+            <dl class="proof-list">
+              <div>
+                <dt>Website theme</dt>
+                <dd>Fixed across every palette</dd>
+              </div>
+              <div>
+                <dt>Text on page</dt>
+                <dd id="site-page-proof"></dd>
+              </div>
+              <div>
+                <dt>Text on controls</dt>
+                <dd id="site-control-proof"></dd>
+              </div>
+            </dl>
+          </section>
         </div>
       </section>
 
