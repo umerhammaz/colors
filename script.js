@@ -6,9 +6,6 @@ const DEFAULT_SETTINGS = {
   character: "natural",
   format: "hex",
   contrastTarget: "aa",
-  harmony: "complementary",
-  hueShift: 0,
-  chromaBoost: 100,
 };
 
 const SITE_THEME = {
@@ -22,7 +19,6 @@ const CONTRAST_TARGETS = { aa: 4.5, aaa: 7 };
 const DISTRIBUTIONS = ["balanced", "airy", "grounded"];
 const CHARACTERS = ["natural", "muted", "vivid"];
 const COLOR_FORMATS = ["hex", "rgb", "hsl", "oklch"];
-const HARMONY_MODES = ["complementary", "split", "analogous", "triadic"];
 const OPTION_LABELS = {
   balanced: "Balanced",
   airy: "Airy",
@@ -30,10 +26,6 @@ const OPTION_LABELS = {
   natural: "Natural",
   muted: "Muted",
   vivid: "Vivid",
-  complementary: "Complementary",
-  split: "Split-complementary",
-  analogous: "Analogous",
-  triadic: "Triadic",
 };
 
 const STORAGE_KEY = "balanced-color-studio.palettes.v1";
@@ -107,12 +99,11 @@ const previewMeta = document.querySelector("#preview-meta");
 const previewEmpty = document.querySelector("#preview-empty");
 const previewContent = document.querySelector("#preview-content");
 const paletteGrid = document.querySelector("#palette-grid");
-const semanticGrid = document.querySelector("#semantic-grid");
 const uiSandbox = document.querySelector("#ui-sandbox");
 const sandboxMeta = document.querySelector("#sandbox-meta");
 const sbMetricContrast = document.querySelector("#sb-metric-contrast");
-const sbMetricSurfaces = document.querySelector("#sb-metric-surfaces");
-const sbMetricAccent = document.querySelector("#sb-metric-accent");
+const sbMetricField = document.querySelector("#sb-metric-field");
+const sbMetricEndpoints = document.querySelector("#sb-metric-endpoints");
 const sandboxModeButtons = [...document.querySelectorAll("[data-sandbox-mode]")];
 const applyDarkTwinButton = document.querySelector("#apply-dark-twin-button");
 const cvdSelect = document.querySelector("#cvd-select");
@@ -149,7 +140,6 @@ const sampleReadout = document.querySelector("#sample-readout");
 const targetButtons = [...document.querySelectorAll("[data-target]")];
 const imageContext = imageCanvas.getContext("2d", { willReadFrequently: true });
 const loupeContext = loupeCanvas.getContext("2d");
-const curvePreview = document.querySelector("#curve-preview");
 
 const exportDialog = document.querySelector("#export-dialog");
 const exportFormat = document.querySelector("#export-format");
@@ -187,17 +177,10 @@ const optionControls = {
   character: document.querySelector("#character"),
   format: document.querySelector("#color-format"),
   contrastTarget: document.querySelector("#contrast-target"),
-  harmony: document.querySelector("#harmony-mode"),
-  hueShift: document.querySelector("#hue-shift"),
-  chromaBoost: document.querySelector("#chroma-boost"),
 };
-
-const hueShiftValue = document.querySelector("#hue-shift-value");
-const chromaBoostValue = document.querySelector("#chroma-boost-value");
 
 let currentModel = null;
 let lastValidModel = null;
-let lastInvalidReason = null;
 let previewFrame = 0;
 let hashTimer = 0;
 let toastTimer = 0;
@@ -485,23 +468,19 @@ function mixOklch(start, end, rawAmount, settings) {
   const startHue = start.chroma < NEUTRAL_CHROMA ? end.hue : start.hue;
   const endHue = end.chroma < NEUTRAL_CHROMA ? start.hue : end.hue;
   const hueDelta = ((endHue - startHue + HUE_WRAP_OFFSET) % FULL_CIRCLE) - HALF_CIRCLE;
-  const midCurve = Math.sin(rawAmount * Math.PI);
-  const boostScale = (settings.chromaBoost ?? 100) / 100;
-  let chroma = (start.chroma + (end.chroma - start.chroma) * amount) * (1 + (boostScale - 1) * midCurve);
+  let chroma = start.chroma + (end.chroma - start.chroma) * amount;
 
   if (settings.character === "muted") chroma *= MUTED_CHROMA_SCALE;
   if (settings.character === "vivid" && !bothNeutral) {
-    chroma += midCurve * VIVID_CHROMA_BOOST;
+    chroma += Math.sin(rawAmount * Math.PI) * VIVID_CHROMA_BOOST;
   }
 
   if (bothNeutral) chroma = 0;
 
-  const shift = (settings.hueShift ?? 0) * midCurve;
-
   return oklchToHex({
     lightness: start.lightness + (end.lightness - start.lightness) * amount,
     chroma: Math.max(0, chroma),
-    hue: (startHue + hueDelta * amount + shift + FULL_CIRCLE) % FULL_CIRCLE,
+    hue: (startHue + hueDelta * amount + FULL_CIRCLE) % FULL_CIRCLE,
   });
 }
 
@@ -513,61 +492,6 @@ function generateTones(settings) {
     if (index === 0) return settings.darkest;
     if (index === settings.steps - 1) return settings.brightest;
     return mixOklch(start, end, index / (settings.steps - 1), settings);
-  });
-}
-
-function ensureSurfaceContrast(targetHex, surfaceHex, minRatio) {
-  if (contrastRatio(targetHex, surfaceHex) >= minRatio) return targetHex;
-  const base = hexToOklch(targetHex);
-  const surfaceLum = relativeLuminance(surfaceHex);
-  const goDarker = surfaceLum > 0.35;
-  let best = targetHex;
-
-  for (let step = 1; step <= 40; step += 1) {
-    const delta = step * 0.02;
-    const lightness = clamp(goDarker ? base.lightness - delta : base.lightness + delta, 0.05, 0.98);
-    const candidate = oklchToHex({ ...base, lightness });
-    best = candidate;
-    if (contrastRatio(candidate, surfaceHex) >= minRatio) return candidate;
-  }
-
-  return best;
-}
-
-function buildSemanticTokens(settings, surfaceHex) {
-  const darkLch = hexToOklch(settings.darkest);
-  const brightLch = hexToOklch(settings.brightest);
-  const anchorHue = darkLch.chroma >= brightLch.chroma ? darkLch.hue : brightLch.hue;
-  const baseChroma = clamp(Math.max(darkLch.chroma, brightLch.chroma, 0.11), 0.11, 0.19);
-  const isDarkSurface = relativeLuminance(surfaceHex) < 0.25;
-  const targetL = isDarkSurface ? 0.74 : 0.48;
-
-  const offsets = {
-    complementary: 180,
-    split: 150,
-    analogous: 36,
-    triadic: 120,
-  };
-  const accentHue = (anchorHue + (offsets[settings.harmony] ?? 180)) % FULL_CIRCLE;
-
-  const rawDefinitions = [
-    { key: "accent", label: "Primary accent", hue: accentHue, chroma: baseChroma },
-    { key: "success", label: "Success", hue: 148, chroma: clamp(baseChroma, 0.11, 0.16) },
-    { key: "warning", label: "Warning", hue: 72, chroma: clamp(baseChroma, 0.11, 0.16) },
-    { key: "danger", label: "Danger", hue: 26, chroma: clamp(baseChroma + 0.02, 0.13, 0.19) },
-  ];
-
-  return rawDefinitions.map((def) => {
-    const rawHex = oklchToHex({ lightness: targetL, chroma: def.chroma, hue: def.hue });
-    const hex = ensureSurfaceContrast(rawHex, surfaceHex, 4.5);
-    const ink = contrastRatio("#FFFFFF", hex) >= contrastRatio("#111111", hex) ? "#FFFFFF" : "#111111";
-    return {
-      key: def.key,
-      label: def.label,
-      hex,
-      ink,
-      contrast: contrastRatio(hex, surfaceHex),
-    };
   });
 }
 
@@ -615,7 +539,6 @@ function buildDarkTwin(settings) {
     page,
     text,
     field,
-    semantics: buildSemanticTokens(darkSettings, page),
   };
 }
 
@@ -654,9 +577,6 @@ function buildPalette(settings) {
       contrastRatio(text, candidate) > contrastRatio(text, best) ? candidate : best
     ), interior[0]);
 
-  const darkTwin = buildDarkTwin(settings);
-  const semantics = buildSemanticTokens(settings, page);
-
   return {
     ...settings,
     tones,
@@ -668,8 +588,7 @@ function buildPalette(settings) {
       contrastRatio(text, page),
       contrastRatio(text, field),
     ),
-    darkTwin,
-    semantics,
+    darkTwin: buildDarkTwin(settings),
   };
 }
 
@@ -714,9 +633,6 @@ function readSettings() {
     character: optionControls.character.value,
     format: optionControls.format.value,
     contrastTarget: optionControls.contrastTarget.value,
-    harmony: optionControls.harmony.value,
-    hueShift: Number(optionControls.hueShift.value),
-    chromaBoost: Number(optionControls.chromaBoost.value),
   };
 }
 
@@ -729,9 +645,6 @@ function settingsFromModel(model) {
     character: model.character,
     format: model.format,
     contrastTarget: model.contrastTarget,
-    harmony: model.harmony || "complementary",
-    hueShift: model.hueShift ?? 0,
-    chromaBoost: model.chromaBoost ?? 100,
   };
 }
 
@@ -748,10 +661,6 @@ function applySettings(settings) {
   optionControls.character.value = merged.character;
   optionControls.format.value = merged.format;
   optionControls.contrastTarget.value = merged.contrastTarget;
-  optionControls.harmony.value = merged.harmony;
-  optionControls.hueShift.value = String(merged.hueShift);
-  optionControls.chromaBoost.value = String(merged.chromaBoost);
-  updateCurveDisplay();
   clearErrors();
 }
 
@@ -794,7 +703,8 @@ function formatColor(hex, format) {
   return hex;
 }
 
-function toneRoleLabel(index, total, isDarkMode) {
+function toneRoleLabel(index, total, isDarkMode, matchesPage) {
+  if (matchesPage) return "Page match";
   if (!isDarkMode) {
     if (index === 0) return "Ink";
     if (index === total - 1) return "Page";
@@ -813,6 +723,7 @@ function renderToneGrid(container, tones, format, compact = false, activeMode = 
   tones.forEach((hex, index) => {
     const displayedHex = simulateVision(hex, cvdMode);
     const formattedValue = formatColor(hex, format);
+    const matchesPage = contrastRatio(displayedHex, SITE_THEME.page) < SURFACE_MATCH_CONTRAST;
     const item = document.createElement("article");
     item.className = "tone";
     item.setAttribute("role", "listitem");
@@ -825,10 +736,6 @@ function renderToneGrid(container, tones, format, compact = false, activeMode = 
     sample.dataset.copyColor = formattedValue;
     sample.setAttribute("aria-label", `Copy tone ${toneNumber}: ${formattedValue}`);
     sample.title = `Copy ${formattedValue}`;
-
-    if (contrastRatio(displayedHex, SITE_THEME.page) < SURFACE_MATCH_CONTRAST) {
-      sample.dataset.surfaceMatch = "true";
-    }
 
     item.append(sample);
 
@@ -844,7 +751,7 @@ function renderToneGrid(container, tones, format, compact = false, activeMode = 
       label.textContent = `Tone ${toneNumber}`;
       labelRow.append(label);
 
-      const roleText = toneRoleLabel(index, tones.length, activeMode === "dark");
+      const roleText = toneRoleLabel(index, tones.length, activeMode === "dark", matchesPage);
       if (roleText) {
         const role = document.createElement("span");
         role.className = "tone-role";
@@ -865,78 +772,20 @@ function renderToneGrid(container, tones, format, compact = false, activeMode = 
   container.replaceChildren(fragment);
 }
 
-function renderSemantics(semantics, surfaceHex, format) {
-  const fragment = document.createDocumentFragment();
-
-  semantics.forEach((token) => {
-    const simHex = simulateVision(token.hex, cvdMode);
-    const formatted = formatColor(token.hex, format);
-
-    const card = document.createElement("article");
-    card.className = "semantic-card";
-    card.setAttribute("role", "listitem");
-
-    const swatch = document.createElement("button");
-    swatch.type = "button";
-    swatch.className = "semantic-swatch";
-    swatch.style.setProperty("--tone", simHex);
-    swatch.dataset.copyColor = formatted;
-    swatch.setAttribute("aria-label", `Copy ${token.label}: ${formatted}`);
-    swatch.title = `Copy ${formatted}`;
-
-    const meta = document.createElement("div");
-    meta.className = "semantic-meta";
-
-    const name = document.createElement("span");
-    name.className = "semantic-name";
-    name.textContent = token.label;
-
-    const value = document.createElement("span");
-    value.className = "semantic-value";
-    value.textContent = formatted;
-
-    const ratio = document.createElement("span");
-    ratio.className = "semantic-contrast";
-    ratio.textContent = `${contrastRatio(token.hex, surfaceHex).toFixed(2)}:1 · Lc ${apcaContrast(token.hex, surfaceHex)}`;
-
-    meta.append(name, value, ratio);
-    card.append(swatch, meta);
-    fragment.append(card);
-  });
-
-  semanticGrid.replaceChildren(fragment);
-}
-
 function renderSandbox(activeSystem) {
   const simPage = simulateVision(activeSystem.page, cvdMode);
   const simField = simulateVision(activeSystem.field, cvdMode);
   const simText = simulateVision(activeSystem.text, cvdMode);
-  const raisedTone = sandboxMode === "dark"
-    ? (activeSystem.tones[2] || activeSystem.field)
-    : (activeSystem.tones.at(-3) || activeSystem.field);
-  const simRaised = simulateVision(raisedTone, cvdMode);
-
-  const accentToken = activeSystem.semantics[0];
-  const successToken = activeSystem.semantics[1];
-  const warningToken = activeSystem.semantics[2];
-  const dangerToken = activeSystem.semantics[3];
 
   uiSandbox.style.setProperty("--sb-page", simPage);
   uiSandbox.style.setProperty("--sb-surface", simField);
-  uiSandbox.style.setProperty("--sb-raised", simRaised);
   uiSandbox.style.setProperty("--sb-ink", simText);
-  uiSandbox.style.setProperty("--sb-ink-soft", simText);
-  uiSandbox.style.setProperty("--sb-accent", simulateVision(accentToken.hex, cvdMode));
-  uiSandbox.style.setProperty("--sb-accent-ink", simulateVision(accentToken.ink, cvdMode));
-  uiSandbox.style.setProperty("--sb-success", simulateVision(successToken.hex, cvdMode));
-  uiSandbox.style.setProperty("--sb-warning", simulateVision(warningToken.hex, cvdMode));
-  uiSandbox.style.setProperty("--sb-danger", simulateVision(dangerToken.hex, cvdMode));
 
   const mainRatio = contrastRatio(activeSystem.text, activeSystem.page);
-  const accentRatio = contrastRatio(accentToken.hex, activeSystem.page);
+  const fieldRatio = contrastRatio(activeSystem.text, activeSystem.field);
   sbMetricContrast.textContent = `${mainRatio.toFixed(2)}:1`;
-  sbMetricSurfaces.textContent = `${activeSystem.page} / ${activeSystem.field}`;
-  sbMetricAccent.textContent = `${accentRatio.toFixed(2)}:1`;
+  sbMetricField.textContent = `${fieldRatio.toFixed(2)}:1`;
+  sbMetricEndpoints.textContent = `${activeSystem.darkest} → ${activeSystem.brightest}`;
   sandboxMeta.textContent = sandboxMode === "dark"
     ? `Auto dark twin · Ink ${activeSystem.text} on ${activeSystem.page}`
     : `Light system · Ink ${activeSystem.text} on ${activeSystem.page}`;
@@ -1041,38 +890,10 @@ function updateCvdDiagnostic(activeSystem, targetRatio) {
     issues.push("adjacent ramp steps nearly merge");
   }
 
-  if (issues.length > 0) {
-    cvdWarning.hidden = false;
-    cvdWarning.textContent = `Vision alert (${cvdMode}): ${issues.join("; ")}.`;
-  } else {
-    cvdWarning.hidden = false;
-    cvdWarning.textContent = `Vision check (${cvdMode}): Primary text remains readable at ${simContrast.toFixed(2)}:1.`;
-  }
-}
-
-function updateCurveDisplay() {
-  const shift = Number(optionControls.hueShift.value);
-  const boost = Number(optionControls.chromaBoost.value);
-  const dist = optionControls.distribution.value;
-  hueShiftValue.textContent = `${shift > 0 ? "+" : ""}${shift}°`;
-  chromaBoostValue.textContent = `${boost}%`;
-
-  const points = [];
-  for (let i = 0; i <= 16; i += 1) {
-    const t = i / 16;
-    const yNorm = distributeAmount(t, dist);
-    const x = 6 + t * 148;
-    const y = 50 - yNorm * 42;
-    points.push(`${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`);
-  }
-
-  const chromaPeak = 28 - ((boost - 50) / 100) * 20;
-  const chromaPath = `M6,44 Q80,${chromaPeak.toFixed(1)} 154,44`;
-
-  curvePreview.innerHTML = [
-    `<path d="${points.join(" ")}" fill="none" stroke="currentColor" stroke-width="2" />`,
-    `<path d="${chromaPath}" fill="none" stroke="currentColor" stroke-width="1.25" stroke-dasharray="3 3" opacity="0.65" />`,
-  ].join("");
+  cvdWarning.hidden = false;
+  cvdWarning.textContent = issues.length > 0
+    ? `Vision alert (${cvdMode}): ${issues.join("; ")}.`
+    : `Vision check (${cvdMode}): Primary text remains readable at ${simContrast.toFixed(2)}:1.`;
 }
 
 function setStatus(state, message, showAutofix = false) {
@@ -1111,7 +932,6 @@ function showValidationErrors() {
 
 function showPreviewError(message, state = "error", fixable = false) {
   currentModel = null;
-  lastInvalidReason = message;
   saveButton.disabled = true;
   exportOpenButton.disabled = true;
   setStatus(state, message, fixable);
@@ -1152,11 +972,9 @@ function updatePreview(showErrors = false) {
 
   currentModel = model;
   lastValidModel = model;
-  lastInvalidReason = null;
 
   const activeSystem = sandboxMode === "dark" ? model.darkTwin : model;
   renderToneGrid(paletteGrid, activeSystem.tones, model.format, false, sandboxMode);
-  renderSemantics(activeSystem.semantics, activeSystem.page, model.format);
   renderSandbox(activeSystem);
   renderContrastMatrix(activeSystem.tones);
 
@@ -1273,9 +1091,6 @@ function scheduleHashSync(model) {
       char: model.character,
       fmt: model.format,
       wcag: model.contrastTarget,
-      harm: model.harmony,
-      hs: String(model.hueShift),
-      cb: String(model.chromaBoost),
     });
     window.history.replaceState(null, "", `#${params.toString()}`);
   }, 180);
@@ -1294,9 +1109,6 @@ function restoreFromHash() {
   const character = params.get("char");
   const format = params.get("fmt");
   const contrastTarget = params.get("wcag");
-  const harmony = params.get("harm");
-  const hueShift = Number(params.get("hs"));
-  const chromaBoost = Number(params.get("cb"));
 
   return {
     darkest: d,
@@ -1306,9 +1118,6 @@ function restoreFromHash() {
     character: CHARACTERS.includes(character) ? character : DEFAULT_SETTINGS.character,
     format: COLOR_FORMATS.includes(format) ? format : DEFAULT_SETTINGS.format,
     contrastTarget: Object.hasOwn(CONTRAST_TARGETS, contrastTarget) ? contrastTarget : DEFAULT_SETTINGS.contrastTarget,
-    harmony: HARMONY_MODES.includes(harmony) ? harmony : DEFAULT_SETTINGS.harmony,
-    hueShift: Number.isFinite(hueShift) ? clamp(hueShift, -45, 45) : 0,
-    chromaBoost: Number.isFinite(chromaBoost) ? clamp(chromaBoost, 50, 150) : 100,
   };
 }
 
@@ -1341,9 +1150,6 @@ function buildPrompt(model, name = "Live palette", stack = "vanilla") {
   const tones = model.tones
     .map((hex, index) => `- Tone ${String(index + 1).padStart(2, "0")}: ${hex} (${formatColor(hex, "oklch")})`)
     .join("\n");
-  const semantics = model.semantics
-    .map((item) => `- ${item.label}: ${item.hex} (ink: ${item.ink})`)
-    .join("\n");
 
   const stackGuides = {
     vanilla: "Implement using semantic CSS custom properties in `:root` with zero external CSS frameworks.",
@@ -1371,13 +1177,10 @@ function buildPrompt(model, name = "Live palette", stack = "vanilla") {
     `- Dark primary text: ${model.darkTwin.text}`,
     `- Dark control surface: ${model.darkTwin.field}`,
     "",
-    "Harmonized semantic & status tokens:",
-    semantics,
-    "",
     `Measured minimum text contrast: ${model.lowestContrast.toFixed(2)}:1 (${model.contrastTarget.toUpperCase()} target).`,
     stackGuides[stack] || stackGuides.vanilla,
-    "Preserve both endpoint colors exactly. Keep every visible pairing at or above its applicable WCAG contrast threshold.",
-    "Use Geist Sans for interface text and Geist Mono for values. Use no borders, outlines, hairlines, glows, decorative textures, emojis, or unrequested ornament.",
+    "Lock every tone, surface, and text strictly inside the seed ramp. Preserve both endpoint colors exactly and keep every visible pairing at or above its WCAG contrast threshold.",
+    "Use Geist for interface text and Geist Mono for values. Use zero borders, outlines, hairlines, strokes, glows, decorative textures, emojis, or unrequested geometric marks.",
   ].join("\n");
 }
 
@@ -1392,7 +1195,6 @@ function buildExportContent(model, formatKey, name = "Live palette") {
       `  --color-page: ${formatColor(model.page, "oklch")};`,
       `  --color-text: ${formatColor(model.text, "oklch")};`,
       `  --color-field: ${formatColor(model.field, "oklch")};`,
-      `  --color-accent: ${formatColor(model.semantics[0].hex, "oklch")};`,
       "}",
       "",
     ].join("\n");
@@ -1408,10 +1210,6 @@ function buildExportContent(model, formatKey, name = "Live palette") {
       `  --color-surface-page: ${model.page};`,
       `  --color-surface-field: ${model.field};`,
       `  --color-ink-primary: ${model.text};`,
-      `  --color-accent: ${model.semantics[0].hex};`,
-      `  --color-success: ${model.semantics[1].hex};`,
-      `  --color-warning: ${model.semantics[2].hex};`,
-      `  --color-danger: ${model.semantics[3].hex};`,
       "}",
       "",
     ].join("\n");
@@ -1432,7 +1230,6 @@ function buildExportContent(model, formatKey, name = "Live palette") {
       `        page: "${model.page}",`,
       `        field: "${model.field}",`,
       `        ink: "${model.text}",`,
-      `        accent: "${model.semantics[0].hex}",`,
       "      },",
       "    },",
       "  },",
@@ -1446,10 +1243,6 @@ function buildExportContent(model, formatKey, name = "Live palette") {
     model.tones.forEach((hex, index) => {
       scale[`tone-${String(index + 1).padStart(2, "0")}`] = { $type: "color", $value: hex };
     });
-    const semanticObj = {};
-    model.semantics.forEach((item) => {
-      semanticObj[item.key] = { $type: "color", $value: item.hex };
-    });
     return JSON.stringify({
       $name: name,
       color: {
@@ -1458,7 +1251,6 @@ function buildExportContent(model, formatKey, name = "Live palette") {
           page: { $type: "color", $value: model.page },
           field: { $type: "color", $value: model.field },
           text: { $type: "color", $value: model.text },
-          ...semanticObj,
         },
         darkTwin: {
           page: { $type: "color", $value: model.darkTwin.page },
@@ -1490,9 +1282,6 @@ function buildExportContent(model, formatKey, name = "Live palette") {
   const toneVariables = model.tones
     .map((hex, index) => `  --color-tone-${String(index + 1).padStart(2, "0")}: ${hex};`)
     .join("\n");
-  const semanticVariables = model.semantics
-    .map((item) => `  --color-${item.key}: ${item.hex};`)
-    .join("\n");
 
   return [
     ":root {",
@@ -1502,7 +1291,6 @@ function buildExportContent(model, formatKey, name = "Live palette") {
     `  --color-page: ${model.page};`,
     `  --color-text: ${model.text};`,
     `  --color-field: ${model.field};`,
-    semanticVariables,
     "}",
     "",
   ].join("\n");
@@ -1516,17 +1304,17 @@ function buildSpecimenSvg(model, name) {
     const x = 60 + index * swatchWidth;
     return [
       `<rect x="${x.toFixed(1)}" y="190" width="${(swatchWidth - 8).toFixed(1)}" height="280" fill="${hex}" />`,
-      `<text x="${x.toFixed(1)}" y="495" font-family="monospace" font-size="13" fill="${model.text}">${hex}</text>`,
+      `<text x="${x.toFixed(1)}" y="495" font-family="Geist Mono, monospace" font-size="13" fill="${model.text}">${hex}</text>`,
     ].join("");
   }).join("");
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
     `<rect width="${width}" height="${height}" fill="${model.page}" />`,
-    `<text x="60" y="82" font-family="sans-serif" font-size="14" font-weight="600" letter-spacing="2" fill="${model.text}">BALANCED COLOR STUDIO</text>`,
-    `<text x="60" y="135" font-family="sans-serif" font-size="42" font-weight="500" fill="${model.text}">${name} · ${model.darkest} → ${model.brightest}</text>`,
+    `<text x="60" y="82" font-family="Geist, sans-serif" font-size="14" font-weight="600" letter-spacing="2" fill="${model.text}">BALANCED COLOR STUDIO</text>`,
+    `<text x="60" y="135" font-family="Geist, sans-serif" font-size="42" font-weight="500" fill="${model.text}">${name} · ${model.darkest} → ${model.brightest}</text>`,
     swatches,
-    `<text x="60" y="575" font-family="monospace" font-size="15" fill="${model.text}">Contrast ${model.lowestContrast.toFixed(2)}:1 (${model.contrastTarget.toUpperCase()}) · ${model.steps} tones · ${OPTION_LABELS[model.character]}</text>`,
+    `<text x="60" y="575" font-family="Geist Mono, monospace" font-size="15" fill="${model.text}">Contrast ${model.lowestContrast.toFixed(2)}:1 (${model.contrastTarget.toUpperCase()}) · ${model.steps} tones · ${OPTION_LABELS[model.character]}</text>`,
     "</svg>",
   ].join("");
 }
@@ -1813,8 +1601,6 @@ function saveCurrentPalette() {
     && item.steps === model.steps
     && item.distribution === model.distribution
     && item.character === model.character
-    && (item.hueShift ?? 0) === model.hueShift
-    && (item.chromaBoost ?? 100) === model.chromaBoost
   ));
 
   if (duplicate) {
@@ -2195,17 +1981,16 @@ fields.forEach(({ key, input, picker, error, lockButton }) => {
   lockButton.addEventListener("click", () => {
     lockedSeeds[key] = !lockedSeeds[key];
     lockButton.setAttribute("aria-pressed", String(lockedSeeds[key]));
+    const icon = lockButton.querySelector(".ph");
+    if (icon) {
+      icon.className = lockedSeeds[key] ? "ph ph-lock-simple" : "ph ph-lock-simple-open";
+    }
     lockButton.querySelector("span").textContent = lockedSeeds[key] ? "Locked" : "Unlocked";
   });
 });
 
 Object.values(optionControls).forEach((control) => {
-  control.addEventListener("input", () => {
-    updateCurveDisplay();
-    schedulePreview();
-  });
   control.addEventListener("change", () => {
-    updateCurveDisplay();
     pushHistory();
     commitPreview();
   });
@@ -2273,14 +2058,6 @@ matrixFilter.addEventListener("change", () => {
     const activeSystem = sandboxMode === "dark" ? lastValidModel.darkTwin : lastValidModel;
     renderContrastMatrix(activeSystem.tones);
   }
-});
-
-uiSandbox.addEventListener("click", (event) => {
-  const tab = event.target.closest(".sb-tab");
-  if (!tab) return;
-  uiSandbox.querySelectorAll(".sb-tab").forEach((btn) => {
-    btn.setAttribute("aria-pressed", String(btn === tab));
-  });
 });
 
 document.querySelector("main").addEventListener("click", async (event) => {
