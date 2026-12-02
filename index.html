@@ -14,13 +14,13 @@
   </head>
   <body>
     <main class="page-shell">
-      <header class="hero">
-        <p class="overline">Live color studio</p>
-        <h1 id="page-title">Two colors. Endless palettes, naturally balanced.</h1>
-        <p>Lock your darkest and brightest seeds, verify WCAG and APCA contrast across light and dark surfaces, and export exact tokens.</p>
+      <header class="studio-bar">
+        <h1 id="page-title">Balanced Color Studio</h1>
+        <p id="preview-meta" class="section-meta"></p>
       </header>
 
-      <section class="composer" aria-label="Palette controls">
+      <div class="workbench">
+        <section class="composer" aria-label="Palette controls">
         <form id="palette-form" novalidate>
           <div class="seed-fields">
             <div class="seed-field">
@@ -178,19 +178,15 @@
             <button id="autofix-button" class="action secondary-action compact-action" type="button" hidden>Auto-fix contrast</button>
           </div>
         </div>
-      </section>
+        </section>
 
-      <section id="preview-section" class="preview-section" aria-labelledby="preview-title">
-        <header class="section-heading">
-          <div>
-            <p class="section-label">Live preview &amp; verification</p>
-            <h2 id="preview-title">Your next palette starts here.</h2>
+        <section id="preview-section" class="preview-section" aria-labelledby="preview-title">
+          <div class="preview-header">
+            <h2 id="preview-title" class="workbench-heading">Your next palette starts here.</h2>
+            <p class="fixed-theme-note">Fixed website theme. Every swatch, surface, and text pairing stays strictly locked inside your two seed colors.</p>
           </div>
-          <p id="preview-meta" class="section-meta"></p>
-        </header>
 
-        <p class="fixed-theme-note">Fixed website theme. Every swatch, surface, and text pairing stays strictly locked inside your two seed colors.</p>
-        <p id="preview-empty" class="empty-state">Enter two valid seed colors to begin.</p>
+          <p id="preview-empty" class="empty-state">Enter two valid seed colors to begin.</p>
 
         <div id="preview-content" hidden>
           <div class="preview-toolbar">
@@ -299,14 +295,12 @@
             </dl>
           </section>
         </div>
-      </section>
+        </section>
+      </div>
 
       <section id="image-dropzone" class="image-studio" aria-labelledby="image-title">
         <header class="section-heading">
-          <div>
-            <p class="section-label">Image source</p>
-            <h2 id="image-title">Find your seeds in an image.</h2>
-          </div>
+          <h2 id="image-title">Find seeds in an image</h2>
           <p class="section-meta">Local OKLab clustering · Drop, paste, or upload</p>
         </header>
 
@@ -324,7 +318,7 @@
 
         <div id="image-workspace" class="image-workspace" hidden>
           <div class="dominant-bar">
-            <span class="section-label">Dominant OKLab clusters</span>
+            <span class="field-kicker">Dominant OKLab clusters</span>
             <div id="dominant-colors" class="dominant-colors" role="list"></div>
           </div>
 
@@ -359,10 +353,7 @@
 
       <section class="collection" aria-labelledby="collection-title">
         <header class="section-heading">
-          <div>
-            <p class="section-label">Saved directions</p>
-            <h2 id="collection-title">Your palette collection.</h2>
-          </div>
+          <h2 id="collection-title">Saved directions</h2>
           <div class="collection-heading-actions">
             <p id="saved-count" class="section-meta">0 saved</p>
             <button id="compare-toggle-button" class="action secondary-action compact-action" type="button" disabled>Compare 2</button>
@@ -389,10 +380,7 @@
     <dialog id="export-dialog" class="export-dialog" aria-labelledby="export-dialog-title">
       <div class="export-dialog-shell">
         <div class="export-dialog-header">
-          <div>
-            <p class="section-label">Production handoff</p>
-            <h2 id="export-dialog-title">Export tokens &amp; AI spec</h2>
-          </div>
+          <h2 id="export-dialog-title">Export tokens &amp; AI spec</h2>
           <button id="export-close-button" class="action secondary-action compact-action" type="button">
             <span>Close</span>
             <i class="ph ph-x" aria-hidden="true"></i>
