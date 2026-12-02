@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Generate a balanced, seed-locked tonal palette with measured WCAG AA contrast.">
-    <title>Balanced Color Palette</title>
+    <meta name="description" content="Create, extract, save, and export balanced tonal palettes with verified contrast.">
+    <title>Balanced Color Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
@@ -13,50 +13,132 @@
   </head>
   <body>
     <main class="page-shell">
-      <section class="composer" aria-labelledby="page-title">
-        <h1 id="page-title">Two colors. Every tone in balance.</h1>
+      <header class="hero">
+        <p class="overline">Live color studio</p>
+        <h1 id="page-title">Two colors. Endless palettes, naturally balanced.</h1>
+        <p>Mix seeds live, sample an image, save multiple directions, and hand the exact system to your AI.</p>
+      </header>
 
-        <form id="palette-form" class="seed-form" novalidate>
+      <section class="composer" aria-label="Palette controls">
+        <form id="palette-form" novalidate>
           <div class="seed-fields">
             <div class="seed-field">
               <label for="darkest">Darkest</label>
-              <input
-                id="darkest"
-                name="darkest"
-                type="text"
-                value="#42614B"
-                maxlength="7"
-                autocomplete="off"
-                autocapitalize="characters"
-                spellcheck="false"
-                aria-describedby="darkest-error"
-              >
+              <div class="seed-control">
+                <input
+                  id="darkest"
+                  name="darkest"
+                  type="text"
+                  value="#42614B"
+                  maxlength="7"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  aria-describedby="darkest-error"
+                >
+                <input
+                  id="darkest-picker"
+                  class="color-picker"
+                  type="color"
+                  value="#42614b"
+                  aria-label="Choose darkest color with color picker"
+                >
+              </div>
               <p id="darkest-error" class="field-error"></p>
             </div>
 
             <div class="seed-field">
               <label for="brightest">Brightest</label>
-              <input
-                id="brightest"
-                name="brightest"
-                type="text"
-                value="#F5F5F0"
-                maxlength="7"
-                autocomplete="off"
-                autocapitalize="characters"
-                spellcheck="false"
-                aria-describedby="brightest-error"
-              >
+              <div class="seed-control">
+                <input
+                  id="brightest"
+                  name="brightest"
+                  type="text"
+                  value="#F5F5F0"
+                  maxlength="7"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  aria-describedby="brightest-error"
+                >
+                <input
+                  id="brightest-picker"
+                  class="color-picker"
+                  type="color"
+                  value="#f5f5f0"
+                  aria-label="Choose brightest color with color picker"
+                >
+              </div>
               <p id="brightest-error" class="field-error"></p>
             </div>
           </div>
 
-          <button id="generate-button" class="action primary-action" type="submit">
-            <span id="generate-label">Generate palette</span>
-            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-              <path d="M11.2 3.2 18 10l-6.8 6.8-1.6-1.6 4.1-4.1H2V8.9h11.7l-4.1-4.1 1.6-1.6Z"/>
-            </svg>
-          </button>
+          <div class="form-actions">
+            <button id="save-button" class="action primary-action" type="submit">
+              <span>Save palette</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                <path d="M10 2a1 1 0 0 1 1 1v10.6l3.3-3.3 1.4 1.4-5.7 5.7-5.7-5.7 1.4-1.4L9 13.6V3a1 1 0 0 1 1-1ZM3 16h14v2H3v-2Z"/>
+              </svg>
+            </button>
+            <button id="copy-prompt-button" class="action secondary-action" type="button">Copy AI prompt</button>
+            <button id="download-css-button" class="action secondary-action" type="button">Download CSS</button>
+            <button id="remix-button" class="action secondary-action" type="button">Remix seeds</button>
+          </div>
+
+          <details class="advanced-controls">
+            <summary>
+              <span>Advanced controls</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                <path d="m4.2 7 5.8 5.8L15.8 7l1.4 1.4-7.2 7.2-7.2-7.2L4.2 7Z"/>
+              </svg>
+            </summary>
+            <div class="advanced-grid">
+              <div class="option-field">
+                <label for="tone-count">Palette size</label>
+                <select id="tone-count">
+                  <option value="5">5 tones</option>
+                  <option value="7">7 tones</option>
+                  <option value="9" selected>9 tones</option>
+                  <option value="11">11 tones</option>
+                </select>
+              </div>
+
+              <div class="option-field">
+                <label for="distribution">Lightness rhythm</label>
+                <select id="distribution">
+                  <option value="balanced" selected>Balanced</option>
+                  <option value="airy">Airy</option>
+                  <option value="grounded">Grounded</option>
+                </select>
+              </div>
+
+              <div class="option-field">
+                <label for="character">Color character</label>
+                <select id="character">
+                  <option value="natural" selected>Natural</option>
+                  <option value="muted">Muted</option>
+                  <option value="vivid">Vivid</option>
+                </select>
+              </div>
+
+              <div class="option-field">
+                <label for="color-format">Swatch format</label>
+                <select id="color-format">
+                  <option value="hex" selected>HEX</option>
+                  <option value="rgb">RGB</option>
+                  <option value="hsl">HSL</option>
+                </select>
+              </div>
+
+              <div class="option-field">
+                <label for="contrast-target">Contrast target</label>
+                <select id="contrast-target">
+                  <option value="aa" selected>WCAG AA · 4.5:1</option>
+                  <option value="aaa">WCAG AAA · 7:1</option>
+                </select>
+              </div>
+            </div>
+          </details>
         </form>
 
         <div id="status" class="status" data-state="empty">
@@ -66,14 +148,88 @@
           <svg id="status-error" class="status-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" hidden>
             <path d="M10 1 19 19H1L10 1Zm-1 6v6h2V7H9Zm0 8v2h2v-2H9Z"/>
           </svg>
-          <p id="status-message" role="status" aria-live="polite" aria-atomic="true">Darkest was deepened for AA. Adjust either seed or generate.</p>
-          <button id="retry-button" class="action retry-action" type="button" hidden>Try again</button>
+          <p id="status-message" role="status" aria-live="polite" aria-atomic="true">Your palette updates as you create.</p>
         </div>
       </section>
 
-      <section id="palette-section" class="palette-section" aria-label="Generated color palette" hidden>
-        <div id="palette-grid" class="palette-grid" role="list"></div>
-        <p id="contrast-result" class="contrast-result"></p>
+      <section id="preview-section" class="preview-section" aria-labelledby="preview-title">
+        <header class="section-heading">
+          <div>
+            <p class="section-label">Live preview</p>
+            <h2 id="preview-title">Your next palette starts here.</h2>
+          </div>
+          <p id="preview-meta" class="section-meta"></p>
+        </header>
+
+        <p id="preview-empty" class="empty-state">Enter two valid seed colors to begin.</p>
+
+        <div id="preview-content" hidden>
+          <div id="palette-grid" class="palette-grid" role="list"></div>
+          <div class="preview-footer">
+            <p id="contrast-result"></p>
+            <p class="interaction-hint">Select any swatch to copy its value.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="image-studio" aria-labelledby="image-title">
+        <header class="section-heading">
+          <div>
+            <p class="section-label">Image source</p>
+            <h2 id="image-title">Find your seeds in an image.</h2>
+          </div>
+          <p class="section-meta">Processed locally in your browser</p>
+        </header>
+
+        <div class="image-actions">
+          <button id="choose-image-button" class="action primary-action" type="button">
+            <span>Choose image</span>
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <path d="M2 2h16v16H2V2Zm2 2v9.2l3.5-3.5 3 3 2-2 3.5 3.5V4H4Zm2 2a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"/>
+            </svg>
+          </button>
+          <button id="extract-button" class="action secondary-action" type="button" disabled>Extract endpoints</button>
+          <button id="remove-image-button" class="action secondary-action" type="button" hidden>Remove image</button>
+          <input id="image-input" type="file" accept="image/*" hidden>
+        </div>
+
+        <p id="image-status" class="image-status" role="status" aria-live="polite">Choose a JPEG, PNG, WebP, GIF, or another browser-supported image.</p>
+
+        <div id="image-workspace" class="image-workspace" hidden>
+          <div class="sampling-header">
+            <div class="target-switch" role="group" aria-label="Seed to replace from image">
+              <button class="action target-button" type="button" data-target="darkest" aria-pressed="true">Pick darkest</button>
+              <button class="action target-button" type="button" data-target="brightest" aria-pressed="false">Pick brightest</button>
+            </div>
+            <p id="sample-readout" class="sample-readout">Select any pixel to use its color.</p>
+          </div>
+
+          <p id="image-instruction" class="interaction-hint">Select a pixel directly, or focus the image and use arrow keys to move and Enter to pick. Shift moves faster.</p>
+          <div class="image-stage">
+            <canvas
+              id="image-canvas"
+              tabindex="0"
+              aria-label="Uploaded image color sampler"
+              aria-describedby="image-instruction"
+            ></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="collection" aria-labelledby="collection-title">
+        <header class="section-heading">
+          <div>
+            <p class="section-label">Saved directions</p>
+            <h2 id="collection-title">Your palette collection.</h2>
+          </div>
+          <div class="collection-heading-actions">
+            <p id="saved-count" class="section-meta">0 saved</p>
+            <button id="clear-saved-button" class="action secondary-action compact-action" type="button" hidden>Clear collection</button>
+          </div>
+        </header>
+
+        <p id="saved-empty" class="empty-state">No saved palettes yet. Adjust the live direction, then select Save palette. Your collection stays in this browser.</p>
+        <div id="saved-list" class="saved-list"></div>
       </section>
     </main>
   </body>
