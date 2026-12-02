@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta
+    name="description"
+    content="Generate a precise, perceptually balanced color palette from two HEX colors."
+  >
+  <meta name="color-scheme" content="light">
+  <title>Palette — Two colors. One perfect palette.</title>
+  <link
+    rel="preload"
+    href="./fonts/geist-sans.woff2"
+    as="font"
+    type="font/woff2"
+    crossorigin
+  >
+  <link rel="stylesheet" href="./css/styles.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="intro">
+      <h1>Two colors. One perfect palette.</h1>
+    </header>
+
+    <section class="seed-section" aria-label="Color seed selection">
+      <form id="seed-form" novalidate autocomplete="off">
+        <div class="seed-grid">
+          <div class="seed-field">
+            <label for="darkest-hex">Darkest HEX</label>
+
+            <div class="seed-control">
+              <input
+                id="darkest-hex"
+                class="seed-input"
+                type="text"
+                name="darkest"
+                placeholder="#RRGGBB"
+                maxlength="7"
+                pattern="#[0-9A-Fa-f]{6}"
+                autocapitalize="characters"
+                spellcheck="false"
+                required
+                aria-describedby="darkest-error form-status"
+              >
+
+              <label class="picker-button">
+                <span>Choose color</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="19"
+                  height="19"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="currentColor"
+                    d="M12 2a10 10 0 1 0 0 20h1.05a2.95 2.95 0 0 0 2.08-5.03 1 1 0 0 1 .7-1.7H17a5 5 0 0 0 5-5c0-4.57-4.48-8.27-10-8.27ZM6.5 13a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm2-5A1.5 1.5 0 1 1 8.5 5a1.5 1.5 0 0 1 0 3Zm4 0A1.5 1.5 0 1 1 12.5 5a1.5 1.5 0 0 1 0 3Zm4 2A1.5 1.5 0 1 1 16.5 7a1.5 1.5 0 0 1 0 3Z"
+                  />
+                </svg>
+                <span class="focus-cue" aria-hidden="true">Focus</span>
+                <input
+                  id="darkest-picker"
+                  class="picker-input"
+                  type="color"
+                  value="#000000"
+                  aria-label="Choose darkest color"
+                  tabindex="0"
+                >
+              </label>
+              <span class="focus-cue input-focus-cue" aria-hidden="true">Focus</span>
+            </div>
+
+            <p id="darkest-error" class="field-error"></p>
+          </div>
+
+          <div class="seed-field">
+            <label for="brightest-hex">Brightest HEX</label>
+
+            <div class="seed-control">
+              <input
+                id="brightest-hex"
+                class="seed-input"
+                type="text"
+                name="brightest"
+                placeholder="#RRGGBB"
+                maxlength="7"
+                pattern="#[0-9A-Fa-f]{6}"
+                autocapitalize="characters"
+                spellcheck="false"
+                required
+                aria-describedby="brightest-error form-status"
+              >
+
+              <label class="picker-button">
+                <span>Choose color</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="19"
+                  height="19"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="currentColor"
+                    d="M12 2a10 10 0 1 0 0 20h1.05a2.95 2.95 0 0 0 2.08-5.03 1 1 0 0 1 .7-1.7H17a5 5 0 0 0 5-5c0-4.57-4.48-8.27-10-8.27ZM6.5 13a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm2-5A1.5 1.5 0 1 1 8.5 5a1.5 1.5 0 0 1 0 3Zm4 0A1.5 1.5 0 1 1 12.5 5a1.5 1.5 0 0 1 0 3Zm4 2A1.5 1.5 0 1 1 16.5 7a1.5 1.5 0 0 1 0 3Z"
+                  />
+                </svg>
+                <span class="focus-cue" aria-hidden="true">Focus</span>
+                <input
+                  id="brightest-picker"
+                  class="picker-input"
+                  type="color"
+                  value="#FFFFFF"
+                  aria-label="Choose brightest color"
+                  tabindex="0"
+                >
+              </label>
+              <span class="focus-cue input-focus-cue" aria-hidden="true">Focus</span>
+            </div>
+
+            <p id="brightest-error" class="field-error"></p>
+          </div>
+        </div>
+
+        <p
+          id="form-status"
+          class="feedback"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        ></p>
+
+        <button class="primary-action" type="submit">
+          <span>Generate palette</span>
+          <span class="focus-cue" aria-hidden="true">Focus</span>
+        </button>
+      </form>
+    </section>
+
+    <section
+      id="palette-section"
+      class="palette-section"
+      aria-label="Generated palette"
+      hidden
+    >
+      <div class="palette-heading">
+        <h2>Generated palette</h2>
+        <p>Choose a swatch to copy its HEX value.</p>
+      </div>
+
+      <div
+        id="palette-grid"
+        class="palette-grid"
+        aria-label="Seven generated colors"
+      ></div>
+
+      <p
+        id="copy-status"
+        class="feedback"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      ></p>
+
+      <div class="font-controls">
+        <h2>Typography</h2>
+
+        <div class="font-options" aria-label="Font family">
+          <button
+            class="font-option"
+            type="button"
+            data-font="sans"
+            aria-pressed="true"
+          >
+            Sans
+            <span class="selection-mark" aria-hidden="true">✓</span>
+            <span class="focus-cue" aria-hidden="true">Focus</span>
+          </button>
+
+          <button
+            class="font-option"
+            type="button"
+            data-font="serif"
+            aria-pressed="false"
+          >
+            Serif
+            <span class="selection-mark" aria-hidden="true">✓</span>
+            <span class="focus-cue" aria-hidden="true">Focus</span>
+          </button>
+
+          <button
+            class="font-option"
+            type="button"
+            data-font="mono"
+            aria-pressed="false"
+          >
+            Mono
+            <span class="selection-mark" aria-hidden="true">✓</span>
+            <span class="focus-cue" aria-hidden="true">Focus</span>
+          </button>
+
+          <button
+            class="font-option"
+            type="button"
+            data-font="pixel"
+            aria-pressed="false"
+          >
+            Pixel
+            <span class="selection-mark" aria-hidden="true">✓</span>
+            <span class="focus-cue" aria-hidden="true">Focus</span>
+          </button>
+        </div>
+      </div>
+
+      <p
+        id="contrast-result"
+        class="contrast-result"
+        role="status"
+        aria-live="polite"
+      ></p>
+    </section>
+  </main>
+</body>
+</html>
